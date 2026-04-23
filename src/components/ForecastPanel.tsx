@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ckbToShannons, shannonsToCkb, computeDaoAccrual } from "../lib/dao/math";
 import { forecastAr, dateToEpoch } from "../lib/dao/forecast";
+import type { DaoDepositInfo } from "../lib/ckb/types";
 
 interface FormState {
   currentAr: string;
@@ -24,8 +25,26 @@ const DEFAULT_STATE: FormState = {
   targetDateIso: "",
 };
 
-export function ForecastPanel() {
+interface Props {
+  prefill?: DaoDepositInfo | null;
+}
+
+export function ForecastPanel({ prefill }: Props) {
   const [form, setForm] = useState<FormState>(DEFAULT_STATE);
+
+  useEffect(() => {
+    if (!prefill) return;
+    setForm((prev) => ({
+      ...prev,
+      currentAr: prefill.tipHeader.ar.toString(),
+      currentEpoch: prefill.tipHeader.epochNumber.toString(),
+      observedOccupiedCkb: shannonsToCkb(prefill.tipHeader.occupiedCapacity),
+      snapshotIso: new Date(prefill.tipHeader.timestamp).toISOString().slice(0, 16),
+      depositAr: prefill.depositHeader.ar.toString(),
+      totalCkb: shannonsToCkb(prefill.totalCapacity),
+      occupiedCkb: shannonsToCkb(prefill.occupiedCapacity),
+    }));
+  }, [prefill]);
 
   const result = useMemo(() => {
     try {
@@ -75,14 +94,13 @@ export function ForecastPanel() {
       <div>
         <h2 className="text-lg font-semibold">Forecast</h2>
         <p className="max-w-2xl text-sm text-slate-400">
-          Projects AR forward from a known chain tip using the exact CKB AR update rule
-          (<code className="text-slate-300">AR × (1 + S / free_capacity)</code> per epoch) with
-          protocol-constant primary and secondary issuance. Holds occupied capacity flat at the
-          observed value — longer horizons drift with real network growth.
+          Projects AR forward from the chain tip using the exact CKB AR update rule
+          <code className="ml-1 text-slate-300">AR × (1 + S / free_capacity)</code> per epoch.
+          Occupied stays flat at the observed tip value — longer horizons drift with real network growth.
         </p>
       </div>
 
-      <Group title="Chain snapshot (from block explorer tip)">
+      <Group title="Chain snapshot">
         <Field label="Current AR" value={form.currentAr} onChange={update("currentAr")} placeholder="20000000000000000000" mono />
         <Field label="Current epoch" value={form.currentEpoch} onChange={update("currentEpoch")} placeholder="12000" />
         <Field label="Observed total occupied (CKB)" value={form.observedOccupiedCkb} onChange={update("observedOccupiedCkb")} placeholder="15000000000" />

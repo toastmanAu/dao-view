@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { computeDaoAccrual, ckbToShannons, shannonsToCkb } from "../lib/dao/math";
+import type { DaoDepositInfo } from "../lib/ckb/types";
 
 interface FormState {
   totalCkb: string;
@@ -15,8 +16,26 @@ const DEFAULT_STATE: FormState = {
   targetAr: "",
 };
 
-export function ManualCalculator() {
+interface Props {
+  prefill?: DaoDepositInfo | null;
+}
+
+export function ManualCalculator({ prefill }: Props) {
   const [form, setForm] = useState<FormState>(DEFAULT_STATE);
+
+  useEffect(() => {
+    if (!prefill) return;
+    const referenceHeader =
+      prefill.status.kind === "phase-1-withdraw" && prefill.withdrawHeader
+        ? prefill.withdrawHeader
+        : prefill.tipHeader;
+    setForm({
+      totalCkb: shannonsToCkb(prefill.totalCapacity),
+      occupiedCkb: shannonsToCkb(prefill.occupiedCapacity),
+      depositAr: prefill.depositHeader.ar.toString(),
+      targetAr: referenceHeader.ar.toString(),
+    });
+  }, [prefill]);
 
   const result = useMemo(() => {
     try {
@@ -41,21 +60,12 @@ export function ManualCalculator() {
   };
 
   return (
-    <section className="space-y-6">
+    <section className="mt-12 space-y-6 border-t border-slate-800 pt-8">
       <div>
-        <h2 className="text-lg font-semibold">Manual calculator</h2>
+        <h2 className="text-lg font-semibold">Accrued-to-date</h2>
         <p className="text-sm text-slate-400">
-          Paste the deposit cell&apos;s capacities and the accumulated rate (AR) from the deposit
-          block header and a target block header. Math follows{" "}
-          <a
-            className="underline"
-            href="https://github.com/nervosnetwork/rfcs/blob/master/rfcs/0023-dao-deposit-withdraw/0023-dao-deposit-withdraw.md"
-            target="_blank"
-            rel="noreferrer"
-          >
-            RFC-0023
-          </a>
-          .
+          Exact RFC-0023 compensation. When a lookup is active, reference AR is tip (or phase-1
+          withdraw block if the deposit is already withdrawing).
         </p>
       </div>
 
@@ -63,7 +73,7 @@ export function ManualCalculator() {
         <Field label="Total capacity (CKB)" value={form.totalCkb} onChange={update("totalCkb")} placeholder="1000" />
         <Field label="Occupied capacity (CKB)" value={form.occupiedCkb} onChange={update("occupiedCkb")} placeholder="102" />
         <Field label="Deposit AR (AR_m)" value={form.depositAr} onChange={update("depositAr")} placeholder="10000000000000000" mono />
-        <Field label="Target AR (AR_n)" value={form.targetAr} onChange={update("targetAr")} placeholder="10100000000000000" mono />
+        <Field label="Reference AR (AR_n)" value={form.targetAr} onChange={update("targetAr")} placeholder="10100000000000000" mono />
       </div>
 
       <ResultPanel result={result} />
@@ -88,6 +98,7 @@ function Field({
     <label className="block">
       <span className="mb-1 block text-sm text-slate-300">{label}</span>
       <input
+        inputMode="decimal"
         value={value}
         onChange={onChange}
         placeholder={placeholder}
