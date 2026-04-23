@@ -3,6 +3,8 @@ import type { ClientFacade, DaoDepositInfo } from "../lib/ckb/types";
 import type { Network } from "../lib/ckb/network";
 import { lookupDeposit } from "../lib/dao/lookup";
 import { shannonsToCkb } from "../lib/dao/math";
+import { useRegistry } from "../lib/registry/context";
+import { entryId } from "../lib/registry/types";
 
 interface Props {
   client: ClientFacade;
@@ -23,11 +25,13 @@ export function LookupForm({ client, network, onResult }: Props) {
     setLoading(true);
     try {
       const idx = Number.parseInt(outputIndex, 10);
-      if (!Number.isInteger(idx) || idx < 0) throw new Error("output index must be a non-negative integer");
+      if (!Number.isInteger(idx) || idx < 0) {
+        throw new Error("output index must be a non-negative integer");
+      }
       const info = await lookupDeposit(client, network, txHash.trim(), idx);
       setLastResult(info);
       onResult(info);
-    } catch (err) {
+    } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       setError(msg);
       setLastResult(null);
@@ -98,23 +102,48 @@ export function LookupForm({ client, network, onResult }: Props) {
   );
 }
 
-function ResultSummary({ info }: { info: DaoDepositInfo }) {
+interface ResultSummaryProps {
+  info: DaoDepositInfo;
+}
+
+function ResultSummary({ info }: ResultSummaryProps) {
+  const { entries, add } = useRegistry();
+  const alreadyTracked = entries.some(
+    (e) => e.id === entryId(info.network, info.txHash, info.outputIndex),
+  );
+
   const statusLabel =
     info.status.kind === "deposited"
       ? "Deposited (live, accruing)"
       : `Phase-1 withdraw (from deposit block ${info.status.depositBlockNumber})`;
+
   return (
-    <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 rounded border border-emerald-800 bg-emerald-950/40 p-3 text-sm">
-      <dt className="text-slate-400">Status</dt>
-      <dd>{statusLabel}</dd>
-      <dt className="text-slate-400">Total capacity</dt>
-      <dd className="font-mono">{shannonsToCkb(info.totalCapacity)} CKB</dd>
-      <dt className="text-slate-400">Occupied (cell)</dt>
-      <dd className="font-mono">{shannonsToCkb(info.occupiedCapacity)} CKB</dd>
-      <dt className="text-slate-400">Deposit epoch</dt>
-      <dd className="font-mono">{info.depositHeader.epochNumber.toString()}</dd>
-      <dt className="text-slate-400">Tip epoch</dt>
-      <dd className="font-mono">{info.tipHeader.epochNumber.toString()}</dd>
-    </dl>
+    <div className="space-y-2">
+      <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 rounded border border-emerald-800 bg-emerald-950/40 p-3 text-sm">
+        <dt className="text-slate-400">Status</dt>
+        <dd>{statusLabel}</dd>
+        <dt className="text-slate-400">Total capacity</dt>
+        <dd className="font-mono">{shannonsToCkb(info.totalCapacity)} CKB</dd>
+        <dt className="text-slate-400">Occupied (cell)</dt>
+        <dd className="font-mono">{shannonsToCkb(info.occupiedCapacity)} CKB</dd>
+        <dt className="text-slate-400">Deposit epoch</dt>
+        <dd className="font-mono">{info.depositHeader.epochNumber.toString()}</dd>
+        <dt className="text-slate-400">Tip epoch</dt>
+        <dd className="font-mono">{info.tipHeader.epochNumber.toString()}</dd>
+      </dl>
+      <button
+        disabled={alreadyTracked}
+        onClick={() =>
+          add({
+            network: info.network,
+            txHash: info.txHash,
+            outputIndex: info.outputIndex,
+          })
+        }
+        className="rounded bg-slate-700 px-3 py-1.5 text-xs hover:bg-slate-600 disabled:cursor-default disabled:bg-slate-800 disabled:text-slate-500"
+      >
+        {alreadyTracked ? "Already in registry" : "Save to registry"}
+      </button>
+    </div>
   );
 }
