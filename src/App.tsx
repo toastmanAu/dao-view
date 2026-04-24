@@ -1,9 +1,13 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { ccc } from "@ckb-ccc/connector-react";
+import { JoyIDRedirectSignersController } from "@byterent/joyid-connect";
+import { JoyIDConnectProvider } from "@byterent/joyid-connect/react";
 import { ManualCalculator } from "./components/ManualCalculator";
 import { ForecastPanel } from "./components/ForecastPanel";
 import { LookupForm } from "./components/LookupForm";
 import { Dashboard } from "./components/Dashboard";
 import { SettingsPanel } from "./components/SettingsPanel";
+import { ConnectButton } from "./components/ConnectButton";
 import { createClient } from "./lib/ckb/client";
 import { createLocalStorageHeaderCache } from "./lib/ckb/header-cache";
 import type { ClientFacade, DaoDepositInfo } from "./lib/ckb/types";
@@ -12,6 +16,24 @@ import { RegistryProvider } from "./lib/registry/context";
 import { createLocalRegistry } from "./lib/registry/local";
 import { SettingsProvider, useSettings } from "./lib/settings/context";
 import { createLocalSettingsStore } from "./lib/settings/storage";
+import { WALLET_STORAGE_KEY, isMobileDevice } from "./lib/joyid/config";
+
+const RELAY_WORKER_URL =
+  import.meta.env.VITE_JOYID_RELAY_URL ??
+  "https://dao-view-relay.example.workers.dev";
+
+// Public HTTPS URL of the dao-view logo. Shown on JoyID's phone auth screen
+// and in CCC's wallet picker, so it must be reachable from anywhere — not
+// a localhost or relative path.
+const APP_ICON_URL =
+  import.meta.env.VITE_APP_ICON_URL ?? "https://daoview.org/logo.png";
+
+// Desktop uses the custom redirect-relay flow (QR → phone → Worker)
+// because Chrome's caBLE transport on Linux is flaky. Mobile uses the
+// same-device redirect flow (top-level nav to JoyID, back to us) since
+// the passkey is already on-device. Detection happens once at module
+// load — we don't re-query on every render.
+const ON_MOBILE = isMobileDevice();
 
 export function App() {
   const browserStorage = typeof window !== "undefined" ? window.localStorage : undefined;
@@ -66,28 +88,88 @@ function AppShell({
 
   const activeClient = getClient(network);
 
+  const signersController = useMemo(
+    () =>
+      new JoyIDRedirectSignersController({
+        network,
+        storageKey: WALLET_STORAGE_KEY,
+        sameDevice: ON_MOBILE,
+      }),
+    [network],
+  );
+
+  const cccDefaultClient = useMemo(
+    () => (network === "mainnet" ? new ccc.ClientPublicMainnet() : new ccc.ClientPublicTestnet()),
+    [network],
+  );
+
   const handleSelect = (info: DaoDepositInfo) => {
     setPrefill(info);
     window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
-        <div>
-          <h1 className="text-xl font-semibold">DAO View</h1>
-          <p className="text-sm text-slate-400">Nervos DAO deposit tracker</p>
+    <ccc.Provider
+      defaultClient={cccDefaultClient}
+      name="DAO View"
+      icon={APP_ICON_URL}
+      signersController={signersController}
+    >
+      <JoyIDBridge network={network}>
+        <div className="min-h-screen bg-slate-950 text-slate-100">
+          <header className="flex flex-col gap-3 border-b border-slate-800 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div className="flex items-center gap-3">
+              <img src="/icon.png" alt="DAO View" className="h-10 w-10 shrink-0" />
+              <div className="min-w-0">
+                <h1 className="text-xl font-semibold">DAO View</h1>
+                <p className="hidden text-sm text-slate-400 sm:block">Nervos DAO deposit tracker</p>
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-4 sm:justify-end">
+              <ConnectButton />
+              <NetworkToggle network={network} onChange={setNetwork} />
+            </div>
+          </header>
+          <main className="mx-auto max-w-3xl space-y-12 px-6 py-8">
+            <Dashboard getClient={getClient} onSelect={handleSelect} />
+            <LookupForm client={activeClient} network={network} onResult={setPrefill} />
+            <ManualCalculator prefill={prefill} />
+            <ForecastPanel prefill={prefill} />
+            <SettingsPanel />
+          </main>
         </div>
-        <NetworkToggle network={network} onChange={setNetwork} />
-      </header>
-      <main className="mx-auto max-w-3xl space-y-12 px-6 py-8">
-        <Dashboard getClient={getClient} onSelect={handleSelect} />
-        <LookupForm client={activeClient} network={network} onResult={setPrefill} />
-        <ManualCalculator prefill={prefill} />
-        <ForecastPanel prefill={prefill} />
-        <SettingsPanel />
-      </main>
-    </div>
+      </JoyIDBridge>
+    </ccc.Provider>
+  );
+}
+
+function JoyIDBridge({ network, children }: { network: Network; children: ReactNode }) {
+  // On mobile, the redirect flow is a full-page navigation — no custom
+  // modal UI needed. CCC's default wallet picker is enough; the
+  // signersController (sameDevice: true) drives the redirect itself.
+  if (ON_MOBILE) return <>{children}</>;
+
+  return <DesktopJoyIDBridge network={network}>{children}</DesktopJoyIDBridge>;
+}
+
+function DesktopJoyIDBridge({
+  network,
+  children,
+}: {
+  network: Network;
+  children: ReactNode;
+}) {
+  const { close } = ccc.useCcc();
+  return (
+    <JoyIDConnectProvider
+      appName="DAO View"
+      appIcon={APP_ICON_URL}
+      network={network}
+      workerUrl={RELAY_WORKER_URL}
+      onBeginConnect={close}
+    >
+      {children}
+    </JoyIDConnectProvider>
   );
 }
 

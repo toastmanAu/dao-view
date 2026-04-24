@@ -23,10 +23,20 @@ Local-first registry with optional CKBFS sync for durable self-custody. See `CLA
 
 ```bash
 npm install
-npm run dev       # Vite dev server
-npm test          # Vitest
-npm run typecheck # tsc --noEmit
+cp .env.example .env.local   # then edit VITE_JOYID_RELAY_URL
+npm run dev                  # Vite dev server
+npm test                     # Vitest
+npm run typecheck            # tsc --noEmit
 ```
+
+### JoyID relay Worker
+
+JoyID login uses `@byterent/joyid-connect` which needs a small Cloudflare
+Worker relay (the phone→PC handshake bridge that sidesteps Chrome's flaky
+WebAuthn hybrid transport). Deploy your own from
+[`@byterent/joyid-relay`](https://github.com/toastmanAu/joyid-ckb-connector)
+and set `VITE_JOYID_RELAY_URL` in `.env.local` to the deployed URL. Without
+this, the app runs but the Connect JoyID flow will fail to reach the relay.
 
 ## References
 

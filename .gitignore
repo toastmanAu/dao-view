@@ -9,3 +9,15 @@ coverage
 .vite
 .remember/logs
 *.tsbuildinfo
+
+# Cloudflare + secrets — never commit
+cf_token
+cf_token.env
+*.token
+*.secret
+.wrangler
+
+# Local debug scratch — screenshots and test artifacts
+debug/
+.playwright-mcp/
+snapshot-*.png

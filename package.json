@@ -14,7 +14,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@byterent/joyid-connect": "file:../joyid-ckb-connector/packages/joyid-connect",
+    "@ckb-ccc/ccc": "^1.1.25",
+    "@ckb-ccc/connector-react": "^1.0.34",
     "@ckb-ccc/core": "^1.12.5",
+    "@joyid/common": "^0.2.2",
+    "qr-code-styling": "^1.9.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

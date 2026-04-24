@@ -126,7 +126,7 @@ function RowBody({ state }: { state: LoadState }) {
   const statusLabel =
     info.status.kind === "deposited" ? "Accruing" : `Phase-1 (frozen)`;
   return (
-    <div className="grid grid-cols-3 gap-x-4 text-xs">
+    <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3 sm:gap-y-0">
       <div>
         <div className="text-slate-500">Status</div>
         <div>{statusLabel}</div>
