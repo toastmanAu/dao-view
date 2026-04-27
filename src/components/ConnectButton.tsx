@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ccc } from "@ckb-ccc/connector-react";
+import { PadlockIcon } from "./icons";
 
 function shortenAddress(addr: string): string {
   if (addr.length <= 18) return addr;
@@ -18,8 +19,9 @@ export function ConnectButton() {
     <button
       type="button"
       onClick={open}
-      className="rounded border border-emerald-700 bg-emerald-700/20 px-3 py-1 text-xs text-emerald-200 hover:bg-emerald-700/40"
+      className="flex items-center gap-1.5 rounded border border-emerald-700 bg-emerald-700/20 px-3 py-1 text-xs text-emerald-200 hover:bg-emerald-700/40"
     >
+      <PadlockIcon size={14} />
       Connect JoyID
     </button>
   );

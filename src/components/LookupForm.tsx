@@ -5,6 +5,7 @@ import { lookupDeposit } from "../lib/dao/lookup";
 import { shannonsToCkb } from "../lib/dao/math";
 import { useRegistry } from "../lib/registry/context";
 import { entryId } from "../lib/registry/types";
+import { SearchIcon, SaveIcon } from "./icons";
 
 interface Props {
   client: ClientFacade;
@@ -77,8 +78,9 @@ export function LookupForm({ client, network, onResult }: Props) {
           <button
             type="submit"
             disabled={loading || !txHash.trim()}
-            className="rounded bg-emerald-600 px-4 py-2 text-sm font-medium disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded bg-emerald-600 px-4 py-2 text-sm font-medium disabled:opacity-50"
           >
+            <SearchIcon size={14} />
             {loading ? "Looking up…" : "Lookup"}
           </button>
           {lastResult && (
@@ -140,8 +142,9 @@ function ResultSummary({ info }: ResultSummaryProps) {
             outputIndex: info.outputIndex,
           })
         }
-        className="rounded bg-slate-700 px-3 py-1.5 text-xs hover:bg-slate-600 disabled:cursor-default disabled:bg-slate-800 disabled:text-slate-500"
+        className="flex items-center gap-1.5 rounded bg-slate-700 px-3 py-1.5 text-xs hover:bg-slate-600 disabled:cursor-default disabled:bg-slate-800 disabled:text-slate-500"
       >
+        <SaveIcon size={14} />
         {alreadyTracked ? "Already in registry" : "Save to registry"}
       </button>
     </div>

@@ -4,6 +4,7 @@ import type { DepositEntry } from "../lib/registry/types";
 import { lookupDeposit } from "../lib/dao/lookup";
 import { computeDaoAccrual, shannonsToCkb } from "../lib/dao/math";
 import { useRegistry } from "../lib/registry/context";
+import { TrashIcon } from "./icons";
 
 interface Props {
   entry: DepositEntry;
@@ -100,8 +101,9 @@ export function DepositRow({ entry, client, onSelect, onLoaded }: Props) {
               remove(entry.id);
             }
           }}
-          className="rounded px-2 py-1 text-xs text-slate-500 hover:text-rose-400"
+          className="flex items-center gap-1 rounded px-2 py-1 text-xs text-slate-500 hover:text-rose-400"
         >
+          <TrashIcon size={12} />
           Remove
         </button>
       </div>

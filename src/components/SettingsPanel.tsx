@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { NETWORKS, type Network } from "../lib/ckb/network";
 import { useSettings } from "../lib/settings/context";
+import { GearIcon } from "./icons";
 
 export function SettingsPanel() {
   const { settings, setRpcUrl, clear } = useSettings();
 
   return (
     <details className="rounded border border-slate-800 bg-slate-900/30">
-      <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-slate-300">
+      <summary className="flex cursor-pointer select-none items-center gap-2 px-4 py-3 text-sm font-medium text-slate-300">
+        <GearIcon size={14} />
         Settings
       </summary>
       <div className="space-y-4 border-t border-slate-800 px-4 py-4">
