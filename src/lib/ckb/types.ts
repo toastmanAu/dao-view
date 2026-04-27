@@ -12,10 +12,24 @@ export interface DaoHeaderSnapshot {
   occupiedCapacity: bigint;
 }
 
+export interface ScriptShape {
+  codeHash: string;
+  hashType: string;
+  args: string;
+}
+
 export interface CellOutput {
   capacity: bigint;
-  lock: { codeHash: string; hashType: string; args: string };
-  type: { codeHash: string; hashType: string; args: string } | null;
+  lock: ScriptShape;
+  type: ScriptShape | null;
+}
+
+/** A cell returned from on-chain indexer search, keyed by its outpoint. */
+export interface DiscoveredCell {
+  txHash: string;
+  outputIndex: number;
+  output: CellOutput;
+  outputData: string;
 }
 
 export type DaoCellStatus =
@@ -49,4 +63,9 @@ export interface ClientFacade {
   ): Promise<{ outputs: CellOutput[]; outputsData: string[]; header?: DaoHeaderSnapshot } | undefined>;
   getHeaderByNumber(blockNumber: bigint): Promise<DaoHeaderSnapshot | undefined>;
   getTipHeader(): Promise<DaoHeaderSnapshot>;
+  /**
+   * Stream DAO cells under the given lock script. Filters by DAO type at the
+   * indexer so we don't pull every cell the user owns.
+   */
+  findDaoCellsByLock(lock: ScriptShape): AsyncIterable<DiscoveredCell>;
 }

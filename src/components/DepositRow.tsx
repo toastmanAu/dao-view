@@ -9,6 +9,8 @@ interface Props {
   entry: DepositEntry;
   client: ClientFacade;
   onSelect: (info: DaoDepositInfo) => void;
+  /** Called when this row's chain lookup resolves successfully. */
+  onLoaded?: (id: string, info: DaoDepositInfo) => void;
 }
 
 type LoadState =
@@ -16,7 +18,7 @@ type LoadState =
   | { kind: "error"; message: string }
   | { kind: "loaded"; info: DaoDepositInfo };
 
-export function DepositRow({ entry, client, onSelect }: Props) {
+export function DepositRow({ entry, client, onSelect, onLoaded }: Props) {
   const { update, remove } = useRegistry();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [editingLabel, setEditingLabel] = useState(false);
@@ -27,7 +29,9 @@ export function DepositRow({ entry, client, onSelect }: Props) {
     setState({ kind: "loading" });
     lookupDeposit(client, entry.network, entry.txHash, entry.outputIndex)
       .then((info) => {
-        if (!cancelled) setState({ kind: "loaded", info });
+        if (cancelled) return;
+        setState({ kind: "loaded", info });
+        onLoaded?.(entry.id, info);
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -37,7 +41,7 @@ export function DepositRow({ entry, client, onSelect }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [client, entry.network, entry.txHash, entry.outputIndex]);
+  }, [client, entry.id, entry.network, entry.txHash, entry.outputIndex, onLoaded]);
 
   const commitLabel = () => {
     update(entry.id, { label: labelDraft.trim() || undefined });

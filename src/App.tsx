@@ -131,7 +131,7 @@ function AppShell({
             </div>
           </header>
           <main className="mx-auto max-w-3xl space-y-12 px-6 py-8">
-            <Dashboard getClient={getClient} onSelect={handleSelect} />
+            <Dashboard network={network} getClient={getClient} onSelect={handleSelect} />
             <LookupForm client={activeClient} network={network} onResult={setPrefill} />
             <ManualCalculator prefill={prefill} />
             <ForecastPanel prefill={prefill} />

@@ -70,6 +70,9 @@ describe("lookupDeposit", () => {
     getHeaderByNumber: async (n) =>
       makeHeader({ blockHash: "0xwithdraw", blockNumber: n, ar: 10_200_000_000_000_000_000n }),
     getTipHeader: async () => tipHeader,
+    findDaoCellsByLock: async function* () {
+      // not exercised by lookup tests
+    },
   });
 
   it("looks up a simple deposit cell", async () => {
@@ -153,6 +156,7 @@ describe("lookupDeposit", () => {
       getTransactionWithHeader: async () => undefined,
       getHeaderByNumber: async () => undefined,
       getTipHeader: async () => tipHeader,
+      findDaoCellsByLock: async function* () {},
     };
     await expect(lookupDeposit(client, "mainnet", txHash, 0)).rejects.toThrow(/not found/);
   });

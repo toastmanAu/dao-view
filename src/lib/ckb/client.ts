@@ -1,7 +1,13 @@
 import { ClientPublicMainnet, ClientPublicTestnet } from "@ckb-ccc/core";
 import type { Client as CccClient, ClientBlockHeader } from "@ckb-ccc/core";
-import type { Network } from "./network";
-import type { CellOutput, ClientFacade, DaoHeaderSnapshot } from "./types";
+import { NETWORKS, type Network } from "./network";
+import type {
+  CellOutput,
+  ClientFacade,
+  DaoHeaderSnapshot,
+  DiscoveredCell,
+  ScriptShape,
+} from "./types";
 import type { HeaderCache } from "./header-cache";
 
 export interface ClientOptions {
@@ -63,7 +69,52 @@ export function createClient({ network, customRpcUrl, cache }: ClientOptions): C
       const h = await ccc.getTipHeader();
       return withCache(wrapHeader(h));
     },
+
+    findDaoCellsByLock(lock: ScriptShape) {
+      const cfg = NETWORKS[network];
+      const daoType = {
+        codeHash: cfg.daoTypeCodeHash,
+        hashType: cfg.daoTypeHashType,
+        args: "0x",
+      };
+      return adaptCells(ccc.findCellsByLock(lock, daoType, true));
+    },
   };
+}
+
+async function* adaptCells(
+  source: AsyncIterable<{
+    outPoint: { txHash: string; index: bigint | number | string };
+    cellOutput: {
+      capacity: bigint | number | string;
+      lock: ScriptShape;
+      type?: ScriptShape | null;
+    };
+    outputData: string;
+  }>,
+): AsyncGenerator<DiscoveredCell> {
+  for await (const cell of source) {
+    yield {
+      txHash: cell.outPoint.txHash,
+      outputIndex: Number(cell.outPoint.index),
+      output: {
+        capacity: BigInt(cell.cellOutput.capacity),
+        lock: {
+          codeHash: cell.cellOutput.lock.codeHash,
+          hashType: cell.cellOutput.lock.hashType,
+          args: cell.cellOutput.lock.args,
+        },
+        type: cell.cellOutput.type
+          ? {
+              codeHash: cell.cellOutput.type.codeHash,
+              hashType: cell.cellOutput.type.hashType,
+              args: cell.cellOutput.type.args,
+            }
+          : null,
+      },
+      outputData: cell.outputData,
+    } satisfies DiscoveredCell;
+  }
 }
 
 function buildCccClient(network: Network, customRpcUrl?: string): CccClient {
