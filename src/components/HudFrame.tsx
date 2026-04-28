@@ -18,7 +18,13 @@ interface Props {
  */
 export function HudFrame({ mode, children, innerClassName }: Props) {
   if (mode === "default") {
-    return <div className={innerClassName}>{children}</div>;
+    return (
+      <div
+        className={`rounded border border-slate-800 bg-slate-900/30 p-4 ${innerClassName ?? ""}`}
+      >
+        {children}
+      </div>
+    );
   }
 
   const frameSrc =
@@ -27,11 +33,12 @@ export function HudFrame({ mode, children, innerClassName }: Props) {
       : "/assets/hud/frame-detailed-cyan.png";
 
   // Different padding per frame because their interior safe areas differ.
-  // The clean octagonal frame has tighter corners; detailed has more chrome
-  // on top/bottom edges (chevrons), so we lean horizontal-heavy on both.
+  // Clean octagonal: small interior — pad just enough to dodge the bevel.
+  // Detailed: larger interior with chrome edges — keep horizontal padding for the
+  // top-chevron and bottom arrows, lighter vertical.
   const padding =
     mode === "clean"
-      ? "px-16 py-12 sm:px-24 sm:py-16"
+      ? "px-10 py-8 sm:px-14 sm:py-10"
       : "px-20 py-10 sm:px-28 sm:py-14";
 
   return (

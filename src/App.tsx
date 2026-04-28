@@ -10,6 +10,7 @@ import { SettingsPanel } from "./components/SettingsPanel";
 import { ConnectButton } from "./components/ConnectButton";
 import { StyleSwitcher } from "./components/StyleSwitcher";
 import { HudDivider } from "./components/HudDivider";
+import { HudPanel } from "./components/HudPanel";
 import { createClient } from "./lib/ckb/client";
 import { createLocalStorageHeaderCache } from "./lib/ckb/header-cache";
 import type { ClientFacade, DaoDepositInfo } from "./lib/ckb/types";
@@ -142,14 +143,20 @@ function AppShell({
               <NetworkToggle network={network} onChange={setNetwork} />
             </div>
           </header>
-          <main className="mx-auto max-w-3xl space-y-12 px-6 py-8">
+          <main className="mx-auto max-w-3xl space-y-8 px-6 py-8 sm:space-y-10">
             <Dashboard network={network} styleMode={styleMode} getClient={getClient} onSelect={handleSelect} />
             <HudDivider mode={styleMode} />
-            <LookupForm client={activeClient} network={network} onResult={setPrefill} />
+            <HudPanel mode={styleMode}>
+              <LookupForm client={activeClient} network={network} onResult={setPrefill} />
+            </HudPanel>
             <HudDivider mode={styleMode} />
-            <ManualCalculator prefill={prefill} />
+            <HudPanel mode={styleMode}>
+              <ManualCalculator prefill={prefill} />
+            </HudPanel>
             <HudDivider mode={styleMode} />
-            <ForecastPanel prefill={prefill} />
+            <HudPanel mode={styleMode}>
+              <ForecastPanel prefill={prefill} />
+            </HudPanel>
             <HudDivider mode={styleMode} />
             <SettingsPanel />
           </main>

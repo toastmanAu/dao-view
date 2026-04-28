@@ -48,3 +48,46 @@
 [data-style-mode="detailed"] .app-shell {
   background-color: transparent;
 }
+
+/*
+ * HUD-mode field styling: nudge inputs/borders toward the cyan/navy palette
+ * so the supporting sections feel intentional. Targets the existing
+ * Tailwind border-slate-700/800 + bg-slate-900 utilities so we don't have
+ * to touch every form component.
+ */
+[data-style-mode="clean"] input,
+[data-style-mode="clean"] textarea {
+  background-color: rgba(8, 22, 40, 0.85) !important;
+  border-color: rgb(8 51 68 / 0.7) !important;
+}
+[data-style-mode="detailed"] input,
+[data-style-mode="detailed"] textarea {
+  background-color: rgba(2, 25, 40, 0.85) !important;
+  border-color: rgb(14 78 110 / 0.6) !important;
+}
+
+[data-style-mode="clean"] input:focus,
+[data-style-mode="clean"] textarea:focus,
+[data-style-mode="detailed"] input:focus,
+[data-style-mode="detailed"] textarea:focus {
+  border-color: rgb(34 211 238 / 0.7) !important;
+  outline: none;
+}
+
+/* Slate-900 panel backgrounds inside HUD-mode pages get a hint of cyan. */
+[data-style-mode="clean"] .bg-slate-900\/30,
+[data-style-mode="clean"] .bg-slate-900\/50 {
+  background-color: rgba(8, 22, 40, 0.6) !important;
+}
+[data-style-mode="detailed"] .bg-slate-900\/30,
+[data-style-mode="detailed"] .bg-slate-900\/50 {
+  background-color: rgba(2, 25, 40, 0.6) !important;
+}
+
+/* Borders inside HUD-mode pages use a faint cyan tint instead of slate. */
+[data-style-mode="clean"] .border-slate-800,
+[data-style-mode="clean"] .border-slate-700,
+[data-style-mode="detailed"] .border-slate-800,
+[data-style-mode="detailed"] .border-slate-700 {
+  border-color: rgb(8 51 68 / 0.65) !important;
+}

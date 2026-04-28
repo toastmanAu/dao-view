@@ -7,27 +7,31 @@ interface Props {
 }
 
 export function PortfolioSummary({ summary, totalEntries }: Props) {
-  const stillLoading = summary.loadedCount < totalEntries;
+  const stillLoading = summary.loadedCount < totalEntries && totalEntries > 0;
   const loadingHint = stillLoading
     ? `${summary.loadedCount}/${totalEntries} loaded`
     : null;
 
   return (
-    <div className="rounded border border-slate-800 bg-slate-900/30 p-4">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        <Stat label="Deposits" value={`${totalEntries}`} hint={summarizeMix(summary)} />
-        <Stat
-          label="Total deposited"
-          value={`${formatCkb(summary.totalDeposited)} CKB`}
-          hint={loadingHint}
-        />
-        <Stat
-          label="Total accrued"
-          value={`+${formatCkb(summary.totalAccrued)} CKB`}
-          valueClass="text-emerald-400"
-          hint={loadingHint}
-        />
-      </div>
+    <div className="grid grid-cols-3 gap-3 sm:gap-6">
+      <Stat
+        label="Deposits"
+        value={`${totalEntries}`}
+        hint={summarizeMix(summary, totalEntries)}
+      />
+      <Stat
+        label="Total deposited"
+        value={formatCkb(summary.totalDeposited)}
+        unit="CKB"
+        hint={loadingHint}
+      />
+      <Stat
+        label="Total accrued"
+        value={`+${formatCkb(summary.totalAccrued)}`}
+        unit="CKB"
+        valueClass="text-emerald-300"
+        hint={loadingHint}
+      />
     </div>
   );
 }
@@ -35,21 +39,38 @@ export function PortfolioSummary({ summary, totalEntries }: Props) {
 interface StatProps {
   label: string;
   value: string;
+  unit?: string;
   hint?: string | null;
   valueClass?: string;
 }
 
-function Stat({ label, value, hint, valueClass }: StatProps) {
+function Stat({ label, value, unit, hint, valueClass }: StatProps) {
   return (
-    <div className="space-y-0.5">
-      <div className="text-xs uppercase tracking-wide text-slate-500">{label}</div>
-      <div className={`font-mono text-sm ${valueClass ?? "text-slate-100"}`}>{value}</div>
-      {hint && <div className="text-[10px] text-slate-500">{hint}</div>}
+    <div className="min-w-0 space-y-0.5">
+      <div className="truncate text-[10px] uppercase tracking-wide text-slate-500 sm:text-xs">
+        {label}
+      </div>
+      <div
+        className={`flex min-w-0 items-baseline gap-1 font-mono ${valueClass ?? "text-slate-100"}`}
+      >
+        <span className="truncate text-base sm:text-lg" title={value}>
+          {value}
+        </span>
+        {unit && (
+          <span className="shrink-0 text-[10px] uppercase tracking-wide text-slate-500 sm:text-xs">
+            {unit}
+          </span>
+        )}
+      </div>
+      {hint && (
+        <div className="truncate text-[9px] text-slate-500 sm:text-[10px]">{hint}</div>
+      )}
     </div>
   );
 }
 
-function summarizeMix(summary: Summary): string | null {
+function summarizeMix(summary: Summary, totalEntries: number): string | null {
+  if (totalEntries === 0) return "none yet";
   if (summary.loadedCount === 0) return null;
   if (summary.phase1Count === 0) return `${summary.accruingCount} accruing`;
   if (summary.accruingCount === 0) return `${summary.phase1Count} phase-1`;
@@ -57,14 +78,18 @@ function summarizeMix(summary: Summary): string | null {
 }
 
 /**
- * Display CKB with thousands separators and 4 fractional digits. The exact
- * shannon-precision string from `shannonsToCkb` is overkill for a header
- * stat — readers want a glanceable number.
+ * Display CKB with thousands separators. Drops fractional digits when the
+ * whole-number part is large, so big balances stay readable inside narrow
+ * stat columns. Full-precision value is preserved in the title attribute.
  */
 function formatCkb(shannons: bigint): string {
   const exact = shannonsToCkb(shannons);
   const [whole, frac = ""] = exact.split(".");
   const grouped = (whole ?? "0").replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  const truncated = frac.slice(0, 4).padEnd(4, "0");
+  // Adaptive decimals: 4 for small balances, 2 for >999, 0 for >999,999
+  const wholeNum = (whole ?? "0").length;
+  const fracDigits = wholeNum > 6 ? 0 : wholeNum > 3 ? 2 : 4;
+  if (fracDigits === 0) return grouped;
+  const truncated = frac.slice(0, fracDigits).padEnd(fracDigits, "0");
   return `${grouped}.${truncated}`;
 }

@@ -61,29 +61,28 @@ export function Dashboard({ network, styleMode, getClient, onSelect }: Props) {
         {detectButton}
       </div>
 
+      <HudFrame mode={styleMode}>
+        <PortfolioSummary summary={summary} totalEntries={entries.length} />
+      </HudFrame>
+
       {entries.length === 0 ? (
-        <p className="rounded border border-dashed border-slate-800 p-6 text-center text-sm text-slate-500">
+        <p className="rounded border border-dashed border-slate-800 p-4 text-center text-xs text-slate-500">
           {lock
-            ? "No deposits tracked yet. Click Detect to find deposits under your connected lock, or use the lookup below."
-            : "No deposits tracked yet. Use the lookup below and click Save to registry, or connect JoyID to auto-detect."}
+            ? "No deposits tracked. Click Detect to find deposits under your connected lock, or use Lookup below."
+            : "No deposits tracked. Use Lookup below and click Save to registry, or connect JoyID to auto-detect."}
         </p>
       ) : (
-        <>
-          <HudFrame mode={styleMode}>
-            <PortfolioSummary summary={summary} totalEntries={entries.length} />
-          </HudFrame>
-          <div className="space-y-2">
-            {entries.map((entry) => (
-              <DepositRow
-                key={entry.id}
-                entry={entry}
-                client={getClient(entry.network)}
-                onSelect={onSelect}
-                onLoaded={handleRowLoaded}
-              />
-            ))}
-          </div>
-        </>
+        <div className="space-y-2">
+          {entries.map((entry) => (
+            <DepositRow
+              key={entry.id}
+              entry={entry}
+              client={getClient(entry.network)}
+              onSelect={onSelect}
+              onLoaded={handleRowLoaded}
+            />
+          ))}
+        </div>
       )}
 
       {detectOpen && lock && (
