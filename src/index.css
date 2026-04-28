@@ -15,3 +15,36 @@
     min-width: 0;
   }
 }
+
+/*
+ * HUD style modes — layer a dimming gradient over the grid tile so the
+ * pattern reads as "subtle texture" instead of competing with content.
+ * The gradient stops are opaque enough to hide ~70% of the grid contrast.
+ */
+[data-style-mode="clean"] body,
+[data-style-mode="clean"] #root {
+  background-color: #060f1f;
+  background-image:
+    linear-gradient(rgba(6, 15, 31, 0.78), rgba(6, 15, 31, 0.78)),
+    url("/assets/hud/bg-grid-tile.png");
+  background-size: auto, 96px 96px;
+  background-repeat: repeat, repeat;
+  background-attachment: fixed, fixed;
+}
+
+[data-style-mode="detailed"] body,
+[data-style-mode="detailed"] #root {
+  background-color: #02161f;
+  background-image:
+    linear-gradient(rgba(2, 22, 31, 0.72), rgba(2, 22, 31, 0.72)),
+    url("/assets/hud/bg-grid-tile-bright.png");
+  background-size: auto, 64px 64px;
+  background-repeat: repeat, repeat;
+  background-attachment: fixed, fixed;
+}
+
+/* In HUD modes, override the default app shell bg so the body pattern shows through. */
+[data-style-mode="clean"] .app-shell,
+[data-style-mode="detailed"] .app-shell {
+  background-color: transparent;
+}

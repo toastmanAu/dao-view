@@ -7,15 +7,18 @@ import { summarizePortfolio } from "../lib/dao/portfolio";
 import { DepositRow } from "./DepositRow";
 import { AutoDetectModal } from "./AutoDetectModal";
 import { PortfolioSummary } from "./PortfolioSummary";
+import { HudFrame } from "./HudFrame";
 import { RadarIcon } from "./icons";
+import type { StyleMode } from "../lib/style/mode";
 
 interface Props {
   network: Network;
+  styleMode: StyleMode;
   getClient: (network: Network) => ClientFacade;
   onSelect: (info: DaoDepositInfo) => void;
 }
 
-export function Dashboard({ network, getClient, onSelect }: Props) {
+export function Dashboard({ network, styleMode, getClient, onSelect }: Props) {
   const { entries } = useRegistry();
   const lock = useConnectedLock();
   const [detectOpen, setDetectOpen] = useState(false);
@@ -66,7 +69,9 @@ export function Dashboard({ network, getClient, onSelect }: Props) {
         </p>
       ) : (
         <>
-          <PortfolioSummary summary={summary} totalEntries={entries.length} />
+          <HudFrame mode={styleMode}>
+            <PortfolioSummary summary={summary} totalEntries={entries.length} />
+          </HudFrame>
           <div className="space-y-2">
             {entries.map((entry) => (
               <DepositRow

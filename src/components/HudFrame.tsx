@@ -1,0 +1,49 @@
+import type { ReactNode } from "react";
+import type { StyleMode } from "../lib/style/mode";
+
+interface Props {
+  mode: StyleMode;
+  children: ReactNode;
+  /** Optional extra class names for the inner content wrapper. */
+  innerClassName?: string;
+}
+
+/**
+ * Wraps content with a HUD frame background image when a HUD style mode is
+ * active. The frame is rendered as a CSS background sized to fill the
+ * wrapper; padding pushes content into the frame's interior safe area.
+ *
+ * The clean and detailed assets have different aspect ratios and interior
+ * sizes, so each mode gets its own padding tuned to the frame.
+ */
+export function HudFrame({ mode, children, innerClassName }: Props) {
+  if (mode === "default") {
+    return <div className={innerClassName}>{children}</div>;
+  }
+
+  const frameSrc =
+    mode === "clean"
+      ? "/assets/hud/frame-clean-octagonal.png"
+      : "/assets/hud/frame-detailed-cyan.png";
+
+  // Different padding per frame because their interior safe areas differ.
+  // The clean octagonal frame has tighter corners; detailed has more chrome
+  // on top/bottom edges (chevrons), so we lean horizontal-heavy on both.
+  const padding =
+    mode === "clean"
+      ? "px-16 py-12 sm:px-24 sm:py-16"
+      : "px-20 py-10 sm:px-28 sm:py-14";
+
+  return (
+    <div
+      className="relative isolate"
+      style={{
+        backgroundImage: `url(${frameSrc})`,
+        backgroundSize: "100% 100%",
+        backgroundRepeat: "no-repeat",
+      }}
+    >
+      <div className={`${padding} ${innerClassName ?? ""}`}>{children}</div>
+    </div>
+  );
+}
