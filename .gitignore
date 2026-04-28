@@ -21,3 +21,6 @@ cf_token.env
 debug/
 .playwright-mcp/
 snapshot-*.png
+
+# Claude Code local state — never commit
+.claude/
